@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block titulo %}
+<h1 class="text-center mt-2">Portal de servicios escolares</h1>
+{% endblock %}
+
+{% block contenido %}
+<div class="container">
+    <div class="card justify-content-center mt-3">
+        <div class="card-body">
+            <form method="post" novalidate> {% csrf_token %}
+                
+                {% for field in form %}
+                    <div class="mb-3">
+                        <label>{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                            <div style="color: red;">
+                                {{ field.errors|striptags }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+
+                <button type="submit" class="btn btn-primary">Registrar</button>
+            </form>
+
+            {% if success %}
+                <p style="color: green;">¡Registro completado correctamente!</p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}

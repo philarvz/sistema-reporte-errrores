@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Catálogo de Plantas{% endblock %}
+
+{% block contenido %}
+<div class="container py-5">
+    <div class="text-center mb-5">
+        <h1 class="display-4 text-success">Catálogo de Plantas</h1>
+        <p class="lead text-muted">Descubre nuestra colección de plantas para tu hogar y jardín</p>
+    </div>
+    
+    <div id="contenidoD" class="container-fluid"></div>
+    
+    <div class="text-center mt-4">
+        <p class="text-muted">Scroll para ver más plantas...</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/onePage.js' %}"></script>
+{% endblock %}

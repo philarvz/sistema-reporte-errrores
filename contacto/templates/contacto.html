@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Contacto{% endblock %}
+
+{% block contenido %}
+<form method="post" id="formulario">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Enviar</button>
+</form>
+<div id="mensaje"></div>
+
+<script>
+    const form = document.getElementById('formulario');
+    const mensajeDiv = document.getElementById('mensaje');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(form);
+        try{
+            const response = await fetch("", {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    //'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            });
+            const data = await response.json();
+            if (data.status === 'ok') {
+                mensajeDiv.innerHTML = `<p style="color: green;">${data.mensaje}</p>`;
+                form.reset();
+            } else {
+                mensajeDiv.innerHTML = `<p style="color: red;">Error: ${JSON.stringify(data.errors)}</p>`;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    })
+</script>
+{% endblock %}

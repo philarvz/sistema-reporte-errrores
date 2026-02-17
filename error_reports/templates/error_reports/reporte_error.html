@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}Sistema de Reportes de Errores{% endblock %}
+
+{% block contenido %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="text-center mb-4">Sistema de Reportes de Errores</h1>
+        </div>
+    </div>
+
+    <div class="row mb-5">
+        <div class="col-12 col-lg-8 mx-auto">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">Registrar Nuevo Reporte</h3>
+                </div>
+                <div class="card-body">
+                    <div id="mensaje-exito" class="alert alert-success d-none" role="alert">
+                        ¡Reporte registrado exitosamente!
+                    </div>
+                    
+                    <div id="mensaje-error" class="alert alert-danger d-none" role="alert">
+                        <strong>Error:</strong> <span id="texto-error"></span>
+                    </div>
+
+                    <form id="formulario-reporte" method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.titulo.id_for_label }}" class="form-label">{{ form.titulo.label }}</label>
+                            {{ form.titulo }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.descripcion.id_for_label }}" class="form-label">{{ form.descripcion.label }}</label>
+                            {{ form.descripcion }}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.tipo_error.id_for_label }}" class="form-label">{{ form.tipo_error.label }}</label>
+                                {{ form.tipo_error }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.metodo_http.id_for_label }}" class="form-label">{{ form.metodo_http.label }}</label>
+                                {{ form.metodo_http }}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.url.id_for_label }}" class="form-label">{{ form.url.label }}</label>
+                            {{ form.url }}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.ip_cliente.id_for_label }}" class="form-label">{{ form.ip_cliente.label }}</label>
+                            {{ form.ip_cliente }}
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-lg">Enviar Reporte</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow">
+                <div class="card-header bg-secondary text-white">
+                    <h3 class="mb-0">Reportes Registrados</h3>
+                </div>
+                <div class="card-body">
+                    <div id="loading" class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
+                    <div id="lista-reportes" class="row">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    const csrftoken = getCookie('csrftoken');
+
+    function cargarReportes() {
+        fetch('/obtener-reportes/')
+            .then(response => response.json())
+            .then(data => {
+                const listaReportes = document.getElementById('lista-reportes');
+                const loading = document.getElementById('loading');
+                
+                loading.classList.add('d-none');
+                listaReportes.innerHTML = '';
+
+                if (data.length === 0) {
+                    listaReportes.innerHTML = '<div class="col-12"><p class="text-center text-muted">No hay reportes registrados.</p></div>';
+                    return;
+                }
+
+                data.forEach(reporte => {
+                    let bgColor = 'bg-light';
+                    const tipoNumero = parseInt(reporte.tipo_error);
+                    
+                    if (tipoNumero >= 400 && tipoNumero < 500) {
+                        bgColor = 'bg-warning';
+                    } else if (tipoNumero >= 500 && tipoNumero < 600) {
+                        bgColor = 'bg-danger text-white';
+                    }
+
+                    const reporteCard = `
+                        <div class="col-12 col-md-6 col-lg-4 mb-3">
+                            <div class="card ${bgColor} h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">${reporte.titulo}</h5>
+                                    <h6 class="card-subtitle mb-2">
+                                        <span class="badge bg-dark">${reporte.tipo_error}</span>
+                                        <span class="badge bg-info">${reporte.metodo_http}</span>
+                                    </h6>
+                                    <p class="card-text">${reporte.descripcion}</p>
+                                    <p class="card-text">
+                                        <small>
+                                            <strong>URL:</strong> <a href="${reporte.url}" target="_blank" class="text-decoration-none">${reporte.url}</a>
+                                        </small>
+                                    </p>
+                                    ${reporte.ip_cliente ? `<p class="card-text"><small><strong>IP:</strong> ${reporte.ip_cliente}</small></p>` : ''}
+                                    <p class="card-text">
+                                        <small class="text-muted">
+                                            <strong>Fecha:</strong> ${reporte.fecha_reporte}
+                                        </small>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    listaReportes.innerHTML += reporteCard;
+                });
+            })
+            .catch(error => {
+                console.error('Error al cargar reportes:', error);
+                document.getElementById('loading').innerHTML = '<p class="text-danger text-center">Error al cargar los reportes.</p>';
+            });
+    }
+
+    document.getElementById('formulario-reporte').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const mensajeExito = document.getElementById('mensaje-exito');
+        const mensajeError = document.getElementById('mensaje-error');
+        
+        mensajeExito.classList.add('d-none');
+        mensajeError.classList.add('d-none');
+        
+        const formData = new FormData(this);
+        
+        fetch('/reportes-error/', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': csrftoken
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                mensajeExito.classList.remove('d-none');
+                document.getElementById('formulario-reporte').reset();
+                cargarReportes();
+                setTimeout(() => {
+                    mensajeExito.classList.add('d-none');
+                }, 3000);
+            } else {
+                let erroresTexto = data.mensaje + '<br>';
+                if (data.errors) {
+                    for (let campo in data.errors) {
+                        erroresTexto += `<strong>${campo}:</strong> ${data.errors[campo].join(', ')}<br>`;
+                    }
+                }
+                document.getElementById('texto-error').innerHTML = erroresTexto;
+                mensajeError.classList.remove('d-none');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('texto-error').textContent = 'Error de conexión con el servidor.';
+            mensajeError.classList.remove('d-none');
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', cargarReportes);
+</script>
+{% endblock %}
